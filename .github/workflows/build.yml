@@ -1,0 +1,26 @@
+name: Build companion
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install pillow pyinstaller
+          python -c "import tkinter, platform; assert platform.machine() == 'arm64'"
+          python -m PyInstaller --clean --windowed --name "Reading Room Companion" --osx-bundle-identifier com.aveycole.readingcompanion --icon companion.icns --add-data 'companion.png:.' companion.py
+          cd dist
+          codesign --verify --deep --strict "Reading Room Companion.app"
+          open -n "Reading Room Companion.app"
+          sleep 6
+          pgrep -f "Reading Room Companion.app/Contents/MacOS/Reading Room Companion"
+          ditto -c -k --keepParent "Reading Room Companion.app" ReadingRoom-Companion-Mac.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Mac
+          path: dist/ReadingRoom-Companion-Mac.zip
