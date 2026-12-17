@@ -11,7 +11,7 @@ class App:
         self.books=[];self.jobs=queue.Queue();self.busy=False;self.serial=None
         dark='#17362e';cream='#faf6ec';gold='#f6cb85'
         root.title('Reading Room Companion')
-        root.geometry('880x570');root.minsize(760,530);root.configure(bg=cream)
+        root.geometry('940x610');root.minsize(820,570);root.configure(bg=cream)
         self.icon=ImageTk.PhotoImage(Image.open(Path(__file__).with_name('companion.png')).resize((64,64)))
         root.iconphoto(True,self.icon)
         head=tk.Frame(root,bg=dark);head.pack(fill='x')
@@ -19,6 +19,16 @@ class App:
         tk.Label(head,text='Reading Room',fg=cream,bg=dark,font=('Georgia',24)).pack(side='left')
         self.device=tk.Label(head,fg=gold,bg=dark,text='Checking for Quest…',font=('TkDefaultFont',12))
         self.device.pack(side='right',padx=22)
+        style=ttk.Style()
+        style.theme_use('clam')
+        style.configure('TButton',font=('Segoe UI' if os.name=='nt' else 'Helvetica',10),background='#efe8d9',foreground=dark,padding=(10,7),borderwidth=0,focuscolor='#e0d3bf')
+        style.map('TButton',background=[('active','#e2d4bd')])
+        style.configure('Send.TButton',background=dark,foreground=cream,padding=(18,10))
+        style.map('Send.TButton',background=[('disabled','#d7d1c3'),('active','#25614e')],foreground=[('disabled','#605e59')])
+        style.configure('Treeview',rowheight=38,background='#fffdf8',fieldbackground='#fffdf8',foreground=dark,borderwidth=0,font=('Segoe UI' if os.name=='nt' else 'Helvetica',11))
+        style.configure('Treeview.Heading',padding=(6,9),background='#e8dfcd',foreground=dark,borderwidth=0)
+        style.map('Treeview',background=[('selected','#cfe3d8')],foreground=[('selected',dark)])
+        style.configure('Horizontal.TProgressbar',troughcolor='#e5dfd1',background='#b77c33',thickness=3,borderwidth=0)
         bar=tk.Frame(root,bg=cream);bar.pack(fill='x',padx=20,pady=15)
         def button(parent,text,fn,side='left'):
             b=ttk.Button(parent,text=text,command=fn)
@@ -40,7 +50,7 @@ class App:
         tk.Label(side,text='Shelf genre',fg=dark,bg='#eee5d3').pack()
         self.genre=ttk.Entry(side,width=19);self.genre.pack(pady=(4,12))
         self.genre.bind('<KeyRelease>',self.edit)
-        style=ttk.Style();style.configure('Treeview',rowheight=32)
+        self.send.configure(style='Send.TButton')
         self.list=ttk.Treeview(body,columns=('title','author','genre'),show='headings')
         for key,size in [('title',235),('author',150),('genre',105)]:
             self.list.heading(key,text=key.title(),anchor='w');self.list.column(key,width=size,minwidth=60)
@@ -88,7 +98,7 @@ class App:
                 if i==0:self.list.selection_set('0')
             elif what=='skips':messagebox.showwarning('Skipped books',value)
             else:
-                self.busy=False;self.progress.stop()
+                self.busy=False;self.progress.stop();self.progress['value']=0
                 for b in self.controls+[self.genre]:b.config(state='normal')
                 self.status.config(text=value if what=='done' else 'Could not complete the operation.')
                 if what=='error':messagebox.showerror('Reading Room',value)
@@ -136,4 +146,8 @@ class App:
             self.work(lambda report:tr.sync(serial,books,report))
 
 if __name__=='__main__':
+    if os.name=='nt':
+        import ctypes
+        ctypes.windll.user32.SetProcessDPIAware()
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID('AVClub.ReadingRoom.Companion')
     root=tk.Tk();app=App(root);root.mainloop()
